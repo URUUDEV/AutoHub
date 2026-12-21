@@ -1,0 +1,4 @@
+.deal-stats {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.deal-stats button {display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;padding:15px;color:var(--ink);background:white;border:1px solid var(--line);border-radius:9px}
+.deal-stats strong {font-size:22px}.deal-stats button[aria-pressed="true"] {border-color:var(--accent);background:#eaf5f2}
+@media(max-width:650px){.deal-stats{gap:6px}.deal-stats button{display:grid;padding:10px;font-size:12px}}

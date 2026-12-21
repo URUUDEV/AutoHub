@@ -1,0 +1,31 @@
+.ws-columns { display:grid; grid-template-columns:minmax(0,1.7fr) minmax(210px,1fr); gap:16px; align-items:start; }
+.ws-form { padding:20px; margin-bottom:14px; overflow-wrap:anywhere; }
+.ws-form h2 { margin-bottom:12px; }
+.ws-form h3 { margin-top:16px; }
+.ws-form p,.ws-history small,.ws-line small { color:var(--muted); margin:6px 0; }
+.ws-form p svg { vertical-align:middle; }
+.ws-form button { margin:10px 6px 0 0; }
+.ws-form fieldset { margin:16px 0; border:1px solid var(--line); border-radius:8px; padding:12px; }
+.ws-search,.ws-title,.ws-line,.workshop-view .back-link { display:flex; align-items:center; gap:8px; }
+.ws-title { justify-content:space-between; }
+.ws-search input { border:0; padding:8px; width:100%; }
+.ws-picker { max-height:210px; overflow:auto; }
+.ws-picker label:not([hidden]) { display:flex; align-items:center; gap:12px; padding:8px 2px; border-top:1px solid var(--line); }
+.ws-picker input { width:18px; height:18px; }
+.ws-picker small,.ws-line small,.ws-queue-row small { display:block; font-size:12px; color:var(--muted); }
+.ws-line,.ws-history article { border-top:1px solid var(--line); padding:12px 0; }
+.ws-line > :last-child { margin-left:auto; }
+.ws-queue-row { display:grid; width:100%; text-align:left; grid-template-columns:1.5fr 1fr 120px 24px; gap:12px; align-items:center; border:0; border-top:1px solid var(--line); background:white; padding:15px 20px; color:var(--ink); }
+.ws-queue-row:hover { background:#eff7f6; }
+.workshop-status { width:fit-content; color:#395871; background:#ebf1f6; }
+.ws-awaiting { color:#735218; background:#fbefcd; }
+.ws-approved,.ws-completed,.ws-notice { color:#175649; background:#e3f5ed; }
+.ws-declined { color:#883c39; background:#fbe7e5; }
+.ws-notice { padding:12px; margin-bottom:12px; border-radius:6px; }
+@media(max-width:950px){.ws-columns{grid-template-columns:1fr}}
+@media(max-width:650px){.ws-queue-row{grid-template-columns:1fr auto}.ws-queue-row>svg{justify-self:end}.ws-line{flex-wrap:wrap}.ws-form{padding:16px}}
+.ws-amounts { margin:16px 0; padding:10px 14px; border:1px solid var(--line); border-radius:6px; }
+.ws-amounts > div,.ws-payment { display:flex; justify-content:space-between; align-items:baseline; gap:12px; padding:6px 0; }
+.ws-amounts dd { margin:0; font-weight:600; } .ws-amounts > div:last-child { border-top:1px solid var(--line); }
+.ws-payment { border-bottom:1px solid var(--line); } .ws-payment small { display:block; color:var(--muted); }
+.ws-ready,.ws-collected { color:#175649; background:#e3f5ed; }
