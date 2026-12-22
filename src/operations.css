@@ -85,3 +85,8 @@ tbody tr:hover { background: #f7fafb; }
   .login-story .brand { padding: 0; }
 }
 @media print { .mobile-logout { display: none; } }
+.branch-toolbar,.branch-line {display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0}
+.branch-toolbar label {font-weight:600}.branch-toolbar select {padding:8px;border:1px solid var(--line);border-radius:5px;margin-left:5px;background:white;max-width:100%}
+.branch-line {padding:12px 20px;border-top:1px solid var(--line)}.branch-line small {display:block;color:var(--muted)}
+.branch-event {padding:12px 0;border-top:1px solid var(--line)}.branch-create {margin-top:16px}.branch-create summary {cursor:pointer;font-weight:600}.branch-create form{margin-top:14px}
+@media(max-width:650px){.branch-toolbar{flex-wrap:wrap}.branch-line{padding:12px}.branch-toolbar select{margin:0}}

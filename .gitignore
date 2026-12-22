@@ -8,3 +8,6 @@ server/data/
 *.db-wal
 .env
 .DS_Store
+
+dist/
+.vercel/

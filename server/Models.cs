@@ -6,6 +6,7 @@ namespace AutoHub;
 
 public class Vehicle
 {
+    public string BranchCode { get; set; } = "MAIN";
     public Guid Id { get; set; } = Guid.NewGuid();
     public string TenantId { get; set; } = "";
     public string Make { get; set; } = "";
@@ -83,6 +84,7 @@ public partial class AppDb(DbContextOptions<AppDb> options, IHttpContextAccessor
     protected override void OnModelCreating(ModelBuilder model)
     {
         ConfigureDealership(model);
+        ConfigureBranches(model);
         ConfigureBilling(model);
         ConfigureWorkshop(model);
         ConfigureInventory(model);

@@ -427,6 +427,59 @@ test('AutoHub foundation: financial integrity, permissions, isolation and persis
       assert.ok(stored.history.some(e=>e.action==='Vehicle handed over' && e.actor==='Demo sales agent'));
     });
 
+    const branchStock = async () => (await stores.call('/branches')).data;
+    const wh = {code:'NORTH',name:'North warehouse'};
+    await t.test('branches are tenant scoped and managers control branch creation',async () => {
+      assert.equal((await tech.call('/branches')).status,403);
+      assert.equal((await stores.call('/branches',wh)).status,403);
+      assert.equal((await owner.call('/branches',wh)).status,204);
+      assert.equal((await owner.call('/branches',{...wh,code:'north'})).status,409);
+      assert.equal((await partner.call('/branches')).data.branches.some(b=>b.code==='NORTH'),false);
+      assert.ok((await branchStock()).branches.some(b=>b.code==='MAIN'));
+    });
+    await t.test('dispatch and receipt preserve cost and block consumption while in transit',async () => {
+      const p=(await branchStock()).stock.find(p=>p.kind==='Part' && p.movable);
+      const base=(await owner.call('/inventory-summary')).data;
+      const body={kind:'Part',itemId:p.id,requestId:randomUUID(),version:p.version,origin:'MAIN',destination:'NORTH',note:'Move to north warehouse'};
+      assert.equal((await stores.call('/branches/transfers',{...body,destination:'MAIN'})).status,400);
+      const results=await Promise.all([stores.call('/branches/transfers',body),owner.call('/branches/transfers',{...body,requestId:randomUUID()})]);
+      assert.deepEqual(results.map(r=>r.status).sort(),[204,409]);
+      const mid=await branchStock();
+      const transfer=mid.transfers.find(t=>t.itemId===p.id);
+      const held=mid.stock.find(s=>s.id===p.id);
+      assert.equal(held.status,'InTransit');assert.equal(held.branchCode,'MAIN');
+      assert.equal((await stores.call('/branches/transfers',{...body,requestId:transfer.id})).status,204);
+      assert.equal((await owner.call('/parts/'+p.id+'/scrap',{version:held.version,note:'Cannot scrap in transit'})).status,409);
+      const sale={requestId:randomUUID(),customerName:'Counter buyer',lines:[{partId:p.id,version:held.version,price:98000}],paidAmount:0};
+      assert.equal((await owner.call('/sales',sale)).status,409);
+      const moving=(await owner.call('/inventory-summary')).data;
+      assert.equal(moving.partStockCost,base.partStockCost);assert.equal(moving.availableParts,base.availableParts-1);
+      const path='/branches/transfers/'+transfer.id+'/receipt';
+      assert.equal((await partner.call(path,{destination:'NORTH',bin:'A7'})).status,404);
+      assert.equal((await stores.call(path,{destination:'MAIN',bin:'A7'})).status,400);
+      assert.equal((await stores.call(path,{destination:'NORTH',bin:''})).status,400);
+      assert.equal((await stores.call(path,{destination:'NORTH',bin:'A7'})).status,204);
+      assert.equal((await stores.call(path,{destination:'NORTH',bin:'A7'})).status,204);
+      const after=(await owner.call('/parts/'+p.id)).data;
+      assert.equal(after.part.branchCode,'NORTH');assert.equal(after.part.location,'A7');assert.equal(after.part.status,'Available');
+      assert.equal(after.movements.filter(m=>m.kind==='Branch receipt').length,1);
+      assert.equal((await owner.call('/inventory-summary')).data.availableParts,base.availableParts);
+    });
+    await t.test('vehicle transit blocks dealership work, then restores the original stage at the receiving branch',async () => {
+      const v=(await branchStock()).stock.find(s=>s.reference==='DEMO-COROLLA-002');
+      const body={kind:'Vehicle',itemId:v.id,requestId:randomUUID(),version:v.version,origin:'MAIN',destination:'NORTH',note:'Move repair vehicle'};
+      assert.equal((await stores.call('/branches/transfers',body)).status,204);
+      const mid=(await owner.call('/vehicles/'+v.id)).data.vehicle;
+      assert.equal(mid.status,'InTransit');
+      assert.notEqual((await salesAgent.call('/dealership/'+v.id+'/prepare',{version:mid.version,note:'Inspect car',cost:0})).status,204);
+      assert.equal((await stores.call('/branches/transfers/'+body.requestId+'/receipt',{destination:'NORTH'})).status,204);
+      await stop();startServer();await ready();await owner.login('owner@autohub.local');
+      const received=(await owner.call('/vehicles/'+v.id)).data.vehicle;
+      assert.equal(received.branchCode,'NORTH');assert.equal(received.status,v.status);
+      const history=(await owner.call('/branches')).data.transfers.find(t=>t.id===body.requestId);
+      assert.ok(history.receivedAt);assert.equal(history.receivedBy,'Demo inventory clerk');
+    });
+
     await t.test('logout removes access to private records', async () => { assert.equal((await owner.call('/logout', {})).status, 204); assert.equal((await owner.call('/vehicles')).status, 401); });
   } finally { await stop(); }
 });

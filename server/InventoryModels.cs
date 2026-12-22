@@ -18,6 +18,7 @@ public class DismantleJob
 
 public class Part
 {
+    public string BranchCode { get; set; } = "MAIN";
     public Guid Id { get; set; } = Guid.NewGuid();
     public string TenantId { get; set; } = "";
     public Guid DismantleJobId { get; set; }

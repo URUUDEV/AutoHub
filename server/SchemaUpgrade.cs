@@ -32,6 +32,18 @@ public static class SchemaUpgrade
         await db.Database.ExecuteSqlRawAsync("INSERT OR IGNORE INTO SchemaVersions (Version, AppliedAt) VALUES (3, datetime('now'))");
         await db.Database.ExecuteSqlRawAsync("INSERT OR IGNORE INTO SchemaVersions (Version, AppliedAt) VALUES (4, datetime('now'))");
         await db.Database.ExecuteSqlRawAsync("INSERT OR IGNORE INTO SchemaVersions (Version, AppliedAt) VALUES (5, datetime('now'))");
+        foreach (var table in new[] { "Vehicles", "Parts" })
+        {
+            using var column = db.Database.GetDbConnection().CreateCommand();
+            column.Transaction = transaction.GetDbTransaction();
+            column.CommandText = $"SELECT COUNT(*) FROM pragma_table_info('{table}') WHERE name='BranchCode'";
+            if (Convert.ToInt32(await column.ExecuteScalarAsync()) == 0)
+            {
+                column.CommandText = $"ALTER TABLE {table} ADD COLUMN BranchCode TEXT NOT NULL DEFAULT 'MAIN'";
+                await column.ExecuteNonQueryAsync();
+            }
+        }
+        await db.Database.ExecuteSqlRawAsync("INSERT OR IGNORE INTO SchemaVersions (Version, AppliedAt) VALUES (6, datetime('now'))");
         await transaction.CommitAsync();
     }
 }

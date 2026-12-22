@@ -51,6 +51,7 @@ using (var scope = app.Services.CreateScope())
     await SchemaUpgrade.Run(db);
     await Seed.Run(db);
     await InventorySeed.Run(db);
+    await BranchModule.Seed(db);
 }
 
 app.Use(async (context, next) =>
@@ -108,6 +109,7 @@ var api = app.MapGroup("/api").RequireAuthorization();
 InventoryModule.Map(api);
 WorkshopModule.Map(api);
 Dealership.Map(api);
+BranchModule.Map(api);
 
 api.MapGet("/vehicles", async (AppDb db) =>
 {
@@ -200,7 +202,7 @@ api.MapPost("/vehicles/{id:guid}/route", async (Guid id, RouteInput input, AppDb
 app.MapFallbackToFile("index.html");
 app.Run();
 
-static object View(Vehicle v) => new { v.Id, v.Make, v.Model, v.Year, v.Chassis, v.Registration, v.Supplier, v.Route, v.Status, v.AcquisitionCost, v.AcquisitionDate, v.Version,
+static object View(Vehicle v) => new { v.Id, v.BranchCode, v.Make, v.Model, v.Year, v.Chassis, v.Registration, v.Supplier, v.Route, v.Status, v.AcquisitionCost, v.AcquisitionDate, v.Version,
     totalCost = v.AcquisitionCost + v.Costs.Sum(x => x.Amount), additionalCost = v.Costs.Sum(x => x.Amount) };
 static object Detail(Vehicle v) => new { vehicle = View(v), costs = v.Costs.OrderByDescending(x => x.Date).Select(x => new { x.Id, x.Category, x.Amount, x.Date, x.Note, x.CreatedBy }),
     history = v.History.OrderByDescending(x => x.CreatedAt).Select(x => new { x.Id, x.From, x.To, x.Note, x.CreatedBy, x.CreatedAt }),

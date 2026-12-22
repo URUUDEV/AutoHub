@@ -30,3 +30,7 @@ Both builds passed and the full suite passed 42 tests. The billing cases exercis
 Both application builds passed and the API suite passed 47 tests. The dealership cases exercise role and tenant boundaries, preparation cost posting, listing revisions, competing sales, removing vehicle stock exactly once, realised margin, saved sale cost, receipt replay, overpayment rejection, concurrent settlement, handover and restart persistence. The test Honda Fit sold for ZMW 52,000.75 against ZMW 42,350.25 recorded cost. A ZMW 10,000.50 first receipt left ZMW 42,000.25 for settlement.
 
 The upgraded demo retained every pre-upgrade row and passed the SQLite foreign-key check. Live sales and finance accounts could open the dealership API, the compiled interface assets loaded and both queue components rendered in isolation. Interactive desktop and mobile visual checks were blocked by the local browser preview connection.
+
+## Branch increment
+
+All 50 API tests passed. Branch coverage includes role and tenant isolation, duplicate branch codes, competing dispatches, transfer replay, availability and inventory valuation in transit, sale and scrap rejection, receiving branch and shelf validation, receipt replay, vehicle stage restoration and persistence after restart. The schema 6 upgrade retained all pre-existing records and passed the foreign-key check. Both the full application and the Vercel branch demo builds passed.

@@ -72,11 +72,19 @@ Select **Dealership** from the workspace navigation. Sales and finance keep thei
 
 Listings are local to AutoHub. The module records payments and physical handover. Public marketplace publishing, bank collection, statutory documents, financing, sale reversals and ownership registry updates are outside this increment.
 
+## Branch stock and transfers
+
+Owners and managers can add branches under **Branches**. Managers and warehouse staff (the stores demo account) can dispatch and receive individual vehicles and parts anywhere within their tenant. Existing records and new acquisitions start at MAIN (Main yard). Recovered parts inherit their donor's branch. Select a working branch to see on-hand stock, incoming deliveries and transfer history. A vehicle's last confirmed branch appears in its ledger. Parts also retain their shelf or bin.
+
+Dispatch an available part or an eligible owned vehicle to a different branch. Dispatch removes the item from available stock, keeps its recorded value, and blocks sale or issue. At the receiving branch, confirm physical arrival under Incoming and record the destination shelf for a part. Receipt restores the vehicle's prior processing stage or makes the part available. Each transfer records both staff members and timestamps.
+
+The local ASP.NET application is the shared system of record. The Vercel build (`npm run build:demo`) is a standalone interactive branch demonstration using synthetic stock and browser-local storage. Select the manager or warehouse view to try dispatch and receipt. This deployment does not connect to local SQLite or share records between browsers.
+
 ## Stack and storage
 
 React and TypeScript frontend, Vite build, ASP.NET Core 10 API, Entity Framework Core and SQLite for local development. SQLite lets the first increment run without provisioning infrastructure. PostgreSQL remains the proposed production database; provider migration, versioned migrations and PostgreSQL-specific tests remain to be implemented.
 
-The API serves the built frontend from `server/wwwroot`. Local data and development session keys are written under `server/data` unless `AUTOHUB_DATA_DIR` is set. They are excluded from source archives. Fresh databases use `EnsureCreated`; existing foundation databases receive additive inventory, workshop and dealership upgrades through version 5 that preserve old records. Formal PostgreSQL migrations remain open.
+The API serves the built frontend from `server/wwwroot`. Local data and development session keys are written under `server/data` unless `AUTOHUB_DATA_DIR` is set. They are excluded from source archives. Fresh databases use `EnsureCreated`; existing foundation databases receive additive inventory, workshop and dealership upgrades through version 6 that preserve old records. Formal PostgreSQL migrations remain open.
 
 ## Development and checks
 

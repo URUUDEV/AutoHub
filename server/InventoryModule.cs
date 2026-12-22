@@ -54,7 +54,8 @@ public static class InventoryModule
             if (job.Parts.Count >= 200) return Results.BadRequest(new { error = "This release supports up to 200 individually tracked parts per donor." });
             if (!Rules.Text(input.Name, 2, 100) || !Rules.Text(input.Category, 2, 60) || !new[] { "A", "B", "C" }.Contains(input.Grade ?? "") || !Rules.Text(input.Location, 1, 80) || (input.Reference?.Length ?? 0) > 120 || !Rules.Money(input.EstimatedValue) || !Rules.Money(input.AskingPrice))
                 return Results.BadRequest(new { error = "Enter a name, category, grade, location, positive estimated value and asking price with at most two decimals." });
-            var part = new Part { TenantId = db.CurrentTenant, DismantleJobId = job.Id, VehicleId = job.VehicleId, Name = input.Name!.Trim(), Category = input.Category!.Trim(), Grade = input.Grade!, Location = input.Location!.Trim(), Reference = input.Reference?.Trim() ?? "", EstimatedValue = input.EstimatedValue, AskingPrice = input.AskingPrice, CreatedBy = c.User.Identity!.Name! };
+            var branch = await db.Vehicles.Where(v => v.Id == job.VehicleId).Select(v => v.BranchCode).SingleAsync();
+            var part = new Part { BranchCode = branch, TenantId = db.CurrentTenant, DismantleJobId = job.Id, VehicleId = job.VehicleId, Name = input.Name!.Trim(), Category = input.Category!.Trim(), Grade = input.Grade!, Location = input.Location!.Trim(), Reference = input.Reference?.Trim() ?? "", EstimatedValue = input.EstimatedValue, AskingPrice = input.AskingPrice, CreatedBy = c.User.Identity!.Name! };
             part.Code = "AH-" + part.Id.ToString("N")[..10].ToUpperInvariant();
             db.Parts.Add(part); job.Version++;
             db.Audit.Add(Audit(db, c, "PartRecoveredDraft", part.Id, $"{part.Code}: {part.Name}"));
@@ -228,7 +229,7 @@ public static class InventoryModule
             var finalised = await db.DismantleJobs.Where(x => x.Status == "Finalised").Select(x => x.VehicleId).ToListAsync();
             var vehicles = await db.Vehicles.Include(x => x.Costs).AsNoTracking().ToListAsync();
             var vehicleStock = vehicles.Where(x => !finalised.Contains(x.Id) && x.Status is not ("PendingConfirmation" or "Cancelled" or "Closed" or "Sold")).Sum(x => x.AcquisitionCost + x.Costs.Sum(y => y.Amount));
-            var partStock = parts.Where(x => x.Status == "Available").Sum(x => x.AllocatedCost);
+            var partStock = parts.Where(x => x.Status is "Available" or "InTransit").Sum(x => x.AllocatedCost);
             return Results.Ok(new { availableParts = parts.Count(x => x.Status == "Available"), partStockCost = partStock, vehicleStockCost = vehicleStock, totalStockCost = vehicleStock + partStock, revenue = completed.Sum(x => x.Total), costOfSales = completed.Sum(x => x.CostOfSales), grossMargin = completed.Sum(x => x.Total - x.CostOfSales), cashReceived = sales.Sum(NetPaid), receivables = completed.Sum(x => x.Total - NetPaid(x)), writeOffCost = movements.Sum(x => x.Cost) });
         });
 
@@ -241,11 +242,11 @@ public static class InventoryModule
             var lines = await db.SaleLines.Where(x => x.VehicleId == id && saleIds.Contains(x.SaleId)).AsNoTracking().ToListAsync();
             var vehicleSale = await db.VehicleDeals.AsNoTracking().Where(d => d.VehicleId == id && d.SoldAt != null)
                 .Select(d => new { d.SaleNumber, d.SalePrice, d.SaleCost, margin = d.SalePrice - d.SaleCost }).SingleOrDefaultAsync();
-            return Results.Ok(new { vehicleSale, totalRecordedCost = vehicle.AcquisitionCost + vehicle.Costs.Sum(x => x.Amount), recoveredParts = parts.Count, workshopIssueCost = parts.Where(x => x.Status == "Issued").Sum(x => x.AllocatedCost), remainingPartCost = parts.Where(x => x.Status == "Available").Sum(x => x.AllocatedCost), revenue = lines.Sum(x => x.Price), costOfSales = lines.Sum(x => x.Cost), grossMargin = lines.Sum(x => x.Price - x.Cost), writtenOffCost = parts.Where(x => x.Status == "Scrapped").Sum(x => x.AllocatedCost) });
+            return Results.Ok(new { vehicleSale, totalRecordedCost = vehicle.AcquisitionCost + vehicle.Costs.Sum(x => x.Amount), recoveredParts = parts.Count, workshopIssueCost = parts.Where(x => x.Status == "Issued").Sum(x => x.AllocatedCost), remainingPartCost = parts.Where(x => x.Status is "Available" or "InTransit").Sum(x => x.AllocatedCost), revenue = lines.Sum(x => x.Price), costOfSales = lines.Sum(x => x.Cost), grossMargin = lines.Sum(x => x.Price - x.Cost), writtenOffCost = parts.Where(x => x.Status == "Scrapped").Sum(x => x.AllocatedCost) });
         });
     }
 
-    public static object PartView(Part p, Vehicle v) => new { p.Id, p.Code, p.Name, p.Category, p.Grade, p.Location, p.Reference, p.EstimatedValue, p.AskingPrice, p.AllocatedCost, p.Status, p.Version, p.VehicleId, p.DismantleJobId, sourceVehicle = $"{v.Year} {v.Make} {v.Model}", chassis = v.Chassis };
+    public static object PartView(Part p, Vehicle v) => new { p.Id, p.BranchCode, p.Code, p.Name, p.Category, p.Grade, p.Location, p.Reference, p.EstimatedValue, p.AskingPrice, p.AllocatedCost, p.Status, p.Version, p.VehicleId, p.DismantleJobId, sourceVehicle = $"{v.Year} {v.Make} {v.Model}", chassis = v.Chassis };
     public static object JobView(DismantleJob j, Vehicle v) => new { j.Id, j.VehicleId, j.Status, j.Version, j.CostPool, j.CreatedAt, j.FinalisedAt, vehicle = $"{v.Year} {v.Make} {v.Model}", chassis = v.Chassis, currentCostPool = v.AcquisitionCost + v.Costs.Sum(x => x.Amount), estimatedTotal = j.Parts.Sum(x => x.EstimatedValue), allocatedTotal = j.Parts.Sum(x => x.AllocatedCost), parts = j.Parts.OrderBy(x => x.CreatedAt).Select(x => PartView(x, v)) };
     public static decimal NetPaid(Sale s) => s.Payments.Sum(x => x.Direction == "Received" ? x.Amount : -x.Amount);
     public static object SaleView(Sale s) => new { s.Id, s.Number, s.CustomerName, s.Phone, s.Status, s.Total, s.CostOfSales, s.Version, s.CreatedAt, s.CreatedBy, s.VoidReason, paid = NetPaid(s), balance = s.Status == "Voided" ? 0 : s.Total - NetPaid(s), grossMargin = s.Status == "Voided" ? 0 : s.Total - s.CostOfSales, lines = s.Lines.Select(x => new { x.Id, x.PartId, x.VehicleId, x.PartCode, x.Description, x.Price, x.Cost }), payments = s.Payments.OrderBy(x => x.CreatedAt).Select(x => new { x.Id, x.Amount, x.Direction, x.Method, x.Reference, x.CreatedAt, x.CreatedBy }) };
